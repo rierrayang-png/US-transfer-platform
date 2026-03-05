@@ -3,50 +3,47 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
-
+import { University } from "../lib/types";
+import { User } from "@supabase/supabase-js";
 
 export default function Home() {
-  const [universities, setUniversities] = useState<any[]>([]);
+  const [universities, setUniversities] = useState<University[]>([]);
   const [query, setQuery] = useState("");
   const [selectedState, setSelectedState] = useState("All");
   const [minGpa, setMinGpa] = useState(0);
   const [selectedType, setSelectedType] = useState("All");
-  const [user, setUser] = useState<any>(null);
-
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    async function fetchUniversities() {
+      const { data, error } = await supabase
+        .from("universities")
+        .select("*");
+
+      if (error) {
+        console.error("Error fetching data:", error);
+      } else {
+        setUniversities(data || []);
+      }
+    }
     fetchUniversities();
   }, []);
 
   useEffect(() => {
-  supabase.auth.getUser().then(({ data }) => {
-    setUser(data.user);
-  });
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user);
+    });
 
-  const { data: listener } = supabase.auth.onAuthStateChange(
-    (_event, session) => {
-      setUser(session?.user ?? null);
-    }
-  );
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null);
+      }
+    );
 
-  return () => {
-    listener.subscription.unsubscribe();
-  };
-}, []);
-
-
-  async function fetchUniversities() {
-    const { data, error } = await supabase
-      .from("universities")
-      .select("*");
-
-    if (error) {
-      console.error("Error fetching data:", error);
-    } else {
-      setUniversities(data || []);
-    }
-  }
-
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
   const states = Array.from(
   new Set(universities.map((uni) => uni.state))
 );
@@ -104,6 +101,31 @@ export default function Home() {
       <h1 className="text-5xl font-bold bg-gradient-to-r from-pink-600 to-indigo-500 bg-clip-text text-transparent mb-8">
         US Transfer Platform
       </h1>
+
+      {/* User Manual Section */}
+      <section className="bg-white/80 backdrop-blur-sm p-6 rounded-2xl shadow-lg mb-8 border border-pink-100">
+        <h2 className="text-2xl font-bold text-pink-600 mb-4 flex items-center">
+          📖 How to Use the Platform
+        </h2>
+        <div className="grid md:grid-cols-2 gap-6 text-gray-700">
+          <div>
+            <h3 className="font-bold mb-2 flex items-center">🔐 Logging In</h3>
+            <ol className="list-decimal list-inside space-y-1 text-sm">
+              <li>Click the <span className="font-semibold text-rose-500 italic">Login</span> button at the top right.</li>
+              <li>Enter your email address in the prompt.</li>
+              <li>Check your email inbox for a <span className="font-semibold">Magic Link</span> from Supabase.</li>
+              <li>Click the link to be automatically logged in!</li>
+            </ol>
+          </div>
+          <div>
+            <h3 className="font-bold mb-2 flex items-center">⭐ Favourites</h3>
+            <p className="text-sm">
+              Once logged in, you can click the <span className="text-yellow-500">⭐</span> on any university card to save it to your personal list.
+              Access them anytime via the <span className="font-semibold text-red-500 italic">View My Favourites</span> button below.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <div className="mb-6">
   <Link
@@ -192,27 +214,42 @@ export default function Home() {
   )}
 </div>
 
-            <div className="grid grid-cols-2 gap-4 text-pink-600">
-              <p><strong>State:</strong> {uni.state}</p>
-              <p><strong>Min GPA:</strong> {uni.min_gpa}</p>
-              <p>
-                <strong>Transfer:</strong>{" "}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-gray-700 mt-2">
+              <p className="flex items-center gap-2">
+                <span className="text-xl">📍</span>
+                <span className="font-semibold text-pink-600">State:</span> {uni.state}
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="text-xl">🎓</span>
+                <span className="font-semibold text-pink-600">Min GPA:</span> {uni.min_gpa}
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="text-xl">🏛️</span>
+                <span className="font-semibold text-pink-600">Institution Type:</span> {uni.type || "N/A"}
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="text-xl">📊</span>
+                <span className="font-semibold text-pink-600">Accepts Transfer:</span>{" "}
                 {uni.accepts_transfer ? "✅ Yes" : "❌ No"}
               </p>
-              <p>
-                <strong>International:</strong>{" "}
-                {uni.intl_transfer ? "🌍 Yes" : "❌ No"}
+              <p className="flex items-center gap-2">
+                <span className="text-xl">🌍</span>
+                <span className="font-semibold text-pink-600">International Transfer:</span>{" "}
+                {uni.intl_transfer ? "🌐 Yes" : "❌ No"}
               </p>
               {uni.transfer_url && (
-  <a
-    href={uni.transfer_url}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="inline-block mt-4 px-4 py-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-full shadow-md hover:scale-105 transition"
-  >
-    Official Transfer Page →
-  </a>
-)}
+                <div className="md:col-span-2 mt-2">
+                  <a
+                    href={uni.transfer_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-full shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 transition-all font-medium"
+                  >
+                    <span>Official Transfer Page</span>
+                    <span className="text-lg">↗️</span>
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         ))}
